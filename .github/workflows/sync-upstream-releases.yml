@@ -1,0 +1,24 @@
+name: Sync Upstream Release Assets
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync latest upstream assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REPO: KUAILESHANGWEI/streambert
+          STREAMBERT_SOURCE_REPO: truelockmc/streambert
+          DOWNLOADER_SOURCE_REPO: truelockmc/vid-dl-cli-only
+          DOWNLOADER_TARGET_TAG: vid-dl-cli-only-latest
+        run: bash scripts/sync-upstream-releases.sh

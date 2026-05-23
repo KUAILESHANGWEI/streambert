@@ -7,6 +7,8 @@ const { ipcMain } = require("electron");
 const https = require("https");
 const http = require("http");
 const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
 
 // ── AllAnime hex cipher (from ani-cli) ────────────────────────────────────────
 
@@ -647,6 +649,7 @@ let _playerServer = null;
 let _currentVideoUrl = null;
 let _currentVideoReferer = "https://allmanga.to";
 let _currentVideoStartTime = 0;
+const HLS_SCRIPT_PATH = path.join(__dirname, "../vendor/hls.min.js");
 
 function buildPlayerHtml(videoUrl, startTime) {
   const isM3u8 = videoUrl.includes(".m3u8");
@@ -658,7 +661,7 @@ function buildPlayerHtml(videoUrl, startTime) {
 ${
   isM3u8
     ? `
-<script src="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js"></script>
+<script src="/hls.min.js"></script>
 <script>
   const video=document.getElementById('v');
   const src=decodeURIComponent("${encodeURIComponent(videoUrl)}");
@@ -696,6 +699,22 @@ function getPlayerServer() {
         res.end(
           buildPlayerHtml(_currentVideoUrl || "", _currentVideoStartTime || 0),
         );
+        return;
+      }
+
+      if (url.pathname === "/hls.min.js") {
+        fs.readFile(HLS_SCRIPT_PATH, (err, data) => {
+          if (err) {
+            res.writeHead(404);
+            res.end();
+            return;
+          }
+          res.writeHead(200, {
+            "Content-Type": "application/javascript; charset=utf-8",
+            "Cache-Control": "public, max-age=31536000, immutable",
+          });
+          res.end(data);
+        });
         return;
       }
 
